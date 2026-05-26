@@ -1,0 +1,204 @@
+{% extends "_base.html" %}
+{% block title %}Manager — TradeHub{% endblock %}
+
+{% block content %}
+  <div style="display:flex; align-items:flex-end; justify-content:space-between; gap:18px; margin-bottom:18px;">
+    <div>
+      <h1 class="page-title">Master Agent Monitor</h1>
+      <p class="page-sub" style="margin:0;">
+        Polls all 4 agents on a background thread. Surfaces anomalies the moment they appear,
+        clears them automatically when they resolve, and fans transitions out to Telegram (when wired).
+      </p>
+    </div>
+    <button class="btn" id="test-alert-btn" type="button">Send test alert</button>
+  </div>
+
+  <!-- Status strip -->
+  <div class="kpi-grid" style="margin-bottom:8px;">
+    <div class="kpi"><div class="kpi__label">Last poll</div>
+        <div class="kpi__value" id="last-poll" style="font-size:13px;">—</div></div>
+    <div class="kpi"><div class="kpi__label">Polls completed</div>
+        <div class="kpi__value" id="poll-count">—</div></div>
+    <div class="kpi"><div class="kpi__label">Poll errors</div>
+        <div class="kpi__value" id="poll-errors">—</div></div>
+    <div class="kpi"><div class="kpi__label">Active concerns</div>
+        <div class="kpi__value" id="active-count">—</div></div>
+    <div class="kpi"><div class="kpi__label">Notifier</div>
+        <div class="kpi__value" id="notifier-status" style="font-size:11px;">—</div></div>
+  </div>
+
+  <!-- Active concerns -->
+  <div class="sec"><span class="sec__hdr">Active concerns</span><span class="sec__rule"></span></div>
+  <div id="active-concerns">
+    <div class="muted" style="padding:14px;">loading…</div>
+  </div>
+
+  <!-- Per-agent status grid -->
+  <div class="sec"><span class="sec__hdr">Agents</span><span class="sec__rule"></span></div>
+  <div class="card" style="padding:0;">
+    <table class="table" id="agents-table">
+      <thead><tr>
+        <th>Agent</th><th>Status</th><th>Last seen</th><th>Equity</th>
+        <th>Recent activity</th><th>Concerns</th><th></th>
+      </tr></thead>
+      <tbody><tr><td colspan="7" class="muted" style="text-align:center; padding:24px;">loading…</td></tr></tbody>
+    </table>
+  </div>
+
+  <!-- Event log -->
+  <div class="sec"><span class="sec__hdr">Event log</span><span class="sec__rule"></span></div>
+  <div class="card" style="padding:0;">
+    <table class="table" id="events-table">
+      <thead><tr>
+        <th>Time (UTC)</th><th>Agent</th><th>Transition</th><th>Kind</th><th>Severity</th><th>Message</th>
+      </tr></thead>
+      <tbody><tr><td colspan="6" class="muted" style="text-align:center; padding:24px;">no events yet</td></tr></tbody>
+    </table>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const AGENTS_META = {{ AGENTS|map(attribute='id')|list|tojson }};
+
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+  function fmtMins(m) {
+    if (m == null) return "—";
+    if (m < 1) return "just now";
+    if (m < 60) return Math.round(m) + "m ago";
+    if (m < 60 * 24) return (m / 60).toFixed(1) + "h ago";
+    return (m / 60 / 24).toFixed(1) + "d ago";
+  }
+  function badgeFor(sev) {
+    const colors = {info:'#60a5fa', warn:'#fbbf24', crit:'#f87171'};
+    const c = colors[sev] || '#9aa5b8';
+    return `<span class="mono" style="font-size:10px; font-weight:700; padding:2px 8px;
+            border-radius:4px; background:${c}1a; color:${c}; border:1px solid ${c}55;
+            text-transform:uppercase; letter-spacing:0.08em;">${sev}</span>`;
+  }
+
+  function renderStrip(d) {
+    document.getElementById('last-poll').textContent = d.last_poll_utc
+      ? new Date(d.last_poll_utc).toISOString().replace('T',' ').slice(0,19)
+      : '—';
+    document.getElementById('poll-count').textContent = d.poll_count;
+    document.getElementById('poll-errors').textContent = d.poll_errors;
+    document.getElementById('active-count').textContent = (d.active_concerns || []).length;
+    document.getElementById('notifier-status').textContent = d.notifier_status;
+  }
+
+  function renderActive(d) {
+    const root = document.getElementById('active-concerns');
+    const concerns = d.active_concerns || [];
+    if (!concerns.length) {
+      root.innerHTML = '<div class="card" style="--accent:#4ade80; padding:14px; color:var(--text-2);">' +
+        'All agents within expected behavior. No active concerns.</div>';
+      return;
+    }
+    root.innerHTML = concerns.map(c => {
+      const accent = c.severity === 'crit' ? '#f87171' : c.severity === 'warn' ? '#fbbf24' : '#60a5fa';
+      return `<div class="card" style="--accent:${accent}; padding:14px; margin-bottom:8px;">
+        <div style="display:flex; align-items:center; gap:12px;">
+          ${badgeFor(c.severity)}
+          <span class="mono" style="font-weight:700; color:var(--text-1);">${escapeHtml(c.agent_id)}</span>
+          <span class="muted">·</span>
+          <span class="mono" style="color:var(--text-2);">${escapeHtml(c.kind)}</span>
+          <a class="btn" style="margin-left:auto; font-size:11px; padding:4px 10px;"
+             href="/agent/${encodeURIComponent(c.agent_id)}">Open agent</a>
+        </div>
+        <div style="font-size:13px; color:var(--text-2); margin-top:8px;">${escapeHtml(c.message)}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderAgents(d) {
+    const tbody = document.querySelector('#agents-table tbody');
+    const meta = d.agents_meta || [];
+    if (!meta.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="muted" style="text-align:center; padding:24px;">no agents registered</td></tr>';
+      return;
+    }
+    tbody.innerHTML = meta.map(m => {
+      const hist = (d.history && d.history[m.id]) || [];
+      const latest = hist[hist.length - 1];
+      const concerns = (d.active_concerns || []).filter(c => c.agent_id === m.id);
+      const status = latest ? latest.status : '?';
+      const lastSeen = latest && latest.last_seen_utc ? new Date(latest.last_seen_utc) : null;
+      const minsSince = lastSeen ? (Date.now() - lastSeen.getTime()) / 60000 : null;
+      const equity = latest && latest.equity != null ? '$' + Number(latest.equity).toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2}) : '—';
+      const activity = latest ? latest.activity_count : '—';
+      const concernsCell = concerns.length
+        ? concerns.map(c => badgeFor(c.severity)).join(' ')
+        : '<span class="muted">—</span>';
+      return `<tr>
+        <td><span style="color:${m.accent}; font-weight:700;">${escapeHtml(m.logo)}</span>
+            <span class="sym" style="margin-left:6px;">${escapeHtml(m.name)}</span></td>
+        <td><span class="status"><span class="dot ${status}"></span><span>${escapeHtml(status)}</span></span></td>
+        <td>${fmtMins(minsSince)}</td>
+        <td>${equity}</td>
+        <td>${activity}</td>
+        <td>${concernsCell}</td>
+        <td><a class="btn" style="font-size:11px; padding:4px 10px;" href="/agent/${encodeURIComponent(m.id)}">Open</a></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderEvents(d) {
+    const tbody = document.querySelector('#events-table tbody');
+    const events = d.events || [];
+    if (!events.length) {
+      tbody.innerHTML = '<tr><td colspan="6" class="muted" style="text-align:center; padding:24px;">no events yet — the poller starts firing once a transition happens</td></tr>';
+      return;
+    }
+    tbody.innerHTML = events.slice(0, 80).map(e => {
+      const ts = new Date(e.ts_utc).toISOString().replace('T',' ').slice(0,19);
+      const transClass = e.transition === 'resolved' ? 'action-enter' : (e.severity === 'crit' ? 'action-exit' : 'action-signal');
+      return `<tr>
+        <td>${ts}</td>
+        <td class="sym">${escapeHtml(e.agent_id)}</td>
+        <td class="${transClass}">${escapeHtml(e.transition)}</td>
+        <td>${escapeHtml(e.kind)}</td>
+        <td>${badgeFor(e.severity)}</td>
+        <td>${escapeHtml(e.message)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function refresh() {
+    try {
+      const r = await fetch('/api/manager', {cache: 'no-store'});
+      const d = await r.json();
+      if (!d.ok) return;
+      renderStrip(d);
+      renderActive(d);
+      renderAgents(d);
+      renderEvents(d);
+    } catch (e) { /* keep last */ }
+  }
+  refresh();
+  setInterval(refresh, 5000);
+
+  document.getElementById('test-alert-btn').addEventListener('click', async () => {
+    const btn = document.getElementById('test-alert-btn');
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const r = await fetch('/api/manager/test-alert', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          agent_id: 'tradehub',
+          severity: 'info',
+          message: 'Manual test from Manager page — if you see this in Telegram, the channel is live.',
+        }),
+      });
+      const d = await r.json();
+      btn.textContent = d.ok ? 'Sent ✓' : 'Failed';
+    } catch (e) {
+      btn.textContent = 'Failed';
+    }
+    setTimeout(() => { btn.disabled = false; btn.textContent = 'Send test alert'; refresh(); }, 1500);
+  });
+</script>
+{% endblock %}

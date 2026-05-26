@@ -1,0 +1,155 @@
+{% extends "_base.html" %}
+{% block title %}{{ agent.name }} — TradeHub{% endblock %}
+
+{% block content %}
+  <div style="display:flex; align-items:center; gap:18px; margin-bottom:6px;">
+    <div style="width:52px; height:52px; border-radius:12px;
+                background:rgba(255,255,255,0.06);
+                border:1px solid rgba(255,255,255,0.08);
+                display:grid; place-items:center;
+                font-weight:800; font-size:15px; color:{{ agent.accent }};
+                font-family:'JetBrains Mono',monospace;">
+      {{ agent.logo }}
+    </div>
+    <div style="flex:1;">
+      <h1 class="page-title">{{ agent.name }}</h1>
+      <div class="page-sub" style="margin:0;">{{ agent.description }}</div>
+    </div>
+    <div class="status" data-status-slot>
+      <span class="dot unknown"></span><span>checking…</span>
+    </div>
+    <a class="btn" href="{{ agent.native_url }}" target="_blank" rel="noopener">Native dashboard ↗</a>
+  </div>
+
+  <div data-notes-slot></div>
+
+  <div class="sec"><span class="sec__hdr">KPIs</span><span class="sec__rule"></span></div>
+  <div class="kpi-grid" data-kpi-slot>
+    <div class="muted">loading…</div>
+  </div>
+
+  <div class="sec"><span class="sec__hdr">Equity curve</span><span class="sec__rule"></span></div>
+  <div class="card" style="--accent:{{ agent.accent }}; padding:18px;">
+    <svg id="equity-svg" viewBox="0 0 800 200" preserveAspectRatio="none"
+         style="width:100%; height:200px; display:block;">
+      <text x="400" y="100" text-anchor="middle" fill="var(--text-3)"
+            font-family="JetBrains Mono, monospace" font-size="11">no equity history</text>
+    </svg>
+  </div>
+
+  <div class="sec"><span class="sec__hdr">Recent activity</span><span class="sec__rule"></span></div>
+  <div class="card" style="--accent:{{ agent.accent }}; padding:0;">
+    <table class="table" data-activity-table>
+      <thead><tr>
+        <th>Time (UTC)</th><th>Symbol</th><th>Action</th><th>Detail</th>
+      </tr></thead>
+      <tbody><tr><td colspan="4" class="muted" style="text-align:center; padding:24px;">loading…</td></tr></tbody>
+    </table>
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const AGENT_ID = "{{ agent.id }}";
+  const ACCENT = "{{ agent.accent }}";
+
+  function fmtMins(m) {
+    if (m == null) return "";
+    if (m < 1) return "just now";
+    if (m < 60) return Math.round(m) + "m ago";
+    if (m < 60 * 24) return (m / 60).toFixed(1) + "h ago";
+    return (m / 60 / 24).toFixed(1) + "d ago";
+  }
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function renderStatus(h) {
+    const label = {live:'Live', stale:'Idle', offline:'Offline', no_data:'No data', unknown:'?'}[h.status] || h.status;
+    document.querySelector('[data-status-slot]').innerHTML =
+      `<span class="dot ${h.status}"></span>` +
+      `<span>${label}${h.minutes_since != null ? ' · ' + fmtMins(h.minutes_since) : ''}</span>`;
+  }
+
+  function renderKpis(kpis) {
+    const root = document.querySelector('[data-kpi-slot]');
+    if (!kpis.length) { root.innerHTML = '<div class="muted">no KPIs available</div>'; return; }
+    root.innerHTML = kpis.map(k => {
+      const cls = k.delta_positive === true ? 'pos' : k.delta_positive === false ? 'neg' : 'neu';
+      const delta = k.delta_label ? `<div class="kpi__delta ${cls}">${k.delta_label}</div>` : '';
+      return `<div class="kpi">
+        <div class="kpi__label">${k.label}</div>
+        <div class="kpi__value">${k.value}</div>${delta}
+      </div>`;
+    }).join('');
+  }
+
+  function renderEquity(points) {
+    const svg = document.getElementById('equity-svg');
+    if (!points || points.length < 2) {
+      svg.innerHTML = '<text x="400" y="100" text-anchor="middle" fill="#5d6a82" font-family="JetBrains Mono,monospace" font-size="11">no equity history</text>';
+      return;
+    }
+    const W = 800, H = 200, padL = 50, padR = 10, padT = 10, padB = 24;
+    const xs = points.map((_, i) => i);
+    const ys = points.map(p => p.equity);
+    const yMin = Math.min(...ys), yMax = Math.max(...ys);
+    const yRange = (yMax - yMin) || 1;
+    const xToPx = (i) => padL + (W - padL - padR) * (i / Math.max(1, xs.length - 1));
+    const yToPx = (v) => padT + (H - padT - padB) * (1 - (v - yMin) / yRange);
+    const path = points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${xToPx(i).toFixed(1)} ${yToPx(p.equity).toFixed(1)}`).join(' ');
+    const areaPath = path + ` L ${xToPx(points.length - 1).toFixed(1)} ${H - padB} L ${xToPx(0).toFixed(1)} ${H - padB} Z`;
+    svg.innerHTML = `
+      <defs>
+        <linearGradient id="eq-fill" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%"   stop-color="${ACCENT}" stop-opacity="0.28"/>
+          <stop offset="100%" stop-color="${ACCENT}" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="${areaPath}" fill="url(#eq-fill)" stroke="none"/>
+      <path d="${path}" fill="none" stroke="${ACCENT}" stroke-width="1.6"/>
+      <text x="6" y="${(padT + 8).toFixed(0)}" fill="#9aa5b8" font-family="JetBrains Mono,monospace" font-size="9">${yMax.toLocaleString(undefined,{maximumFractionDigits:0})}</text>
+      <text x="6" y="${(H - padB - 2).toFixed(0)}" fill="#9aa5b8" font-family="JetBrains Mono,monospace" font-size="9">${yMin.toLocaleString(undefined,{maximumFractionDigits:0})}</text>
+      <text x="${(padL).toFixed(0)}" y="${(H - 6).toFixed(0)}" fill="#5d6a82" font-family="JetBrains Mono,monospace" font-size="9">${new Date(points[0].ts_utc).toISOString().slice(0,10)}</text>
+      <text x="${(W - padR).toFixed(0)}" y="${(H - 6).toFixed(0)}" text-anchor="end" fill="#5d6a82" font-family="JetBrains Mono,monospace" font-size="9">${new Date(points[points.length - 1].ts_utc).toISOString().slice(0,10)}</text>
+    `;
+  }
+
+  function renderActivity(rows) {
+    const tbody = document.querySelector('[data-activity-table] tbody');
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="4" class="muted" style="text-align:center; padding:24px;">no activity recorded</td></tr>';
+      return;
+    }
+    tbody.innerHTML = rows.map(r => {
+      const ts = new Date(r.ts_utc).toISOString().replace('T',' ').slice(0,19);
+      return `<tr>
+        <td>${ts}</td>
+        <td class="sym">${escapeHtml(r.symbol)}</td>
+        <td class="action-${r.action}">${escapeHtml(r.action)}</td>
+        <td>${escapeHtml(r.detail)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderNotes(notes) {
+    const root = document.querySelector('[data-notes-slot]');
+    root.innerHTML = (notes || []).map(n => `<div class="note">${escapeHtml(n)}</div>`).join('');
+  }
+
+  async function refresh() {
+    try {
+      const r = await fetch('/api/agents/' + AGENT_ID, {cache: 'no-store'});
+      const d = await r.json();
+      if (!d.ok) return;
+      renderStatus(d.agent.health);
+      renderKpis(d.agent.kpis);
+      renderEquity(d.agent.equity_curve);
+      renderActivity(d.agent.recent_activity);
+      renderNotes(d.agent.notes);
+    } catch (e) { /* keep last */ }
+  }
+  refresh();
+  setInterval(refresh, 10000);
+</script>
+{% endblock %}

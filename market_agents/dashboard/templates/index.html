@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MarketAgents · Cockpit</title>
+  <style>
+    :root {
+      --bg-0: #0b0e14;
+      --bg-1: #11151d;
+      --bg-2: #1a2030;
+      --border: #2a3145;
+      --text-1: #e6edf3;
+      --text-2: #9aa5b8;
+      --text-3: #5d6a82;
+      --accent: #4dd0e1;
+      --green: #4ade80;
+      --red: #f87171;
+      --amber: #fbbf24;
+      --shadow: 0 4px 16px rgba(0,0,0,0.35);
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--bg-0); color: var(--text-1);
+      font: 14px/1.5 -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .num { font-family: "JetBrains Mono", "SF Mono", Consolas, monospace; }
+    .pos { color: var(--green); } .neg { color: var(--red); } .muted { color: var(--text-2); }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px; background: var(--bg-1); border-bottom: 1px solid var(--border);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand__logo {
+      width: 36px; height: 36px; border-radius: 8px; background: linear-gradient(135deg, #4dd0e1, #2196f3);
+      display: grid; place-items: center; font-weight: 700; color: #001;
+    }
+    .brand__name { font-size: 15px; font-weight: 600; letter-spacing: 0.02em; }
+    .brand__sub  { font-size: 11px; color: var(--text-2); letter-spacing: 0.1em; text-transform: uppercase; }
+    .pill {
+      padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      letter-spacing: 0.06em; text-transform: uppercase;
+      background: rgba(77,208,225,0.12); color: var(--accent); border: 1px solid rgba(77,208,225,0.4);
+    }
+    .pill.green { background: rgba(74,222,128,0.12); color: var(--green); border-color: rgba(74,222,128,0.4); }
+    .pill.red   { background: rgba(248,113,113,0.12); color: var(--red);   border-color: rgba(248,113,113,0.4); }
+    .pill.amber { background: rgba(251,191,36,0.12);  color: var(--amber); border-color: rgba(251,191,36,0.4); }
+
+    .market-clock { font-size: 12px; color: var(--text-2); display: flex; gap: 10px; align-items: center; }
+    .market-clock .num { color: var(--text-1); }
+
+    main { padding: 20px; display: grid; gap: 20px;
+           grid-template-columns: minmax(0,2fr) minmax(280px,1fr); max-width: 1600px; margin: 0 auto; }
+    @media (max-width: 1000px) { main { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--bg-1); border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: var(--shadow); overflow: hidden; margin-bottom: 16px;
+    }
+    .card__head {
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+      background: var(--bg-2); border-bottom: 1px solid var(--border);
+    }
+    .card__head h2 { margin: 0; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-2); font-weight: 600; }
+    .card__body { padding: 14px 16px; }
+    .card__body.flush { padding: 0; }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+    @media (max-width: 720px) { .kpi-grid { grid-template-columns: repeat(2,1fr); } }
+    .kpi { background: var(--bg-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .kpi__label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-2); }
+    .kpi__value { font-size: 22px; font-weight: 600; margin-top: 4px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      text-align: left; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--text-2); font-weight: 500; padding: 10px 12px; background: var(--bg-2);
+      border-bottom: 1px solid var(--border);
+    }
+    tbody td { padding: 9px 12px; border-bottom: 1px solid rgba(42,49,69,0.5); }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(77,208,225,0.04); }
+    .empty { padding: 24px; text-align: center; color: var(--text-3); }
+
+    .agent-row { display: grid; grid-template-columns: 1fr auto; align-items: center;
+                 padding: 12px 16px; border-bottom: 1px solid var(--border); }
+    .agent-row:last-child { border-bottom: none; }
+    .agent-row__name { font-weight: 600; }
+    .agent-row__sym  { font-size: 12px; color: var(--text-2); margin-left: 8px; }
+    .agent-row__pos  { font-family: "JetBrains Mono", Consolas, monospace; font-size: 13px; }
+    .agent-row__pos.held { color: var(--accent); font-weight: 600; }
+
+    .badge { padding: 2px 6px; border-radius: 4px; font-size: 11px; background: var(--bg-2); color: var(--text-2); }
+    .footer { padding: 16px; text-align: center; color: var(--text-3); font-size: 11px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand__logo">MA</div>
+      <div>
+        <div class="brand__name">MarketAgents</div>
+        <div class="brand__sub">Paper Cockpit</div>
+      </div>
+      <span class="pill" id="pill-mode">PAPER</span>
+      <span class="pill green" id="pill-status">CONNECTING…</span>
+    </div>
+    <div class="market-clock">
+      <span id="market-state">Market: …</span>
+      <span class="num" id="last-update">—</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT COLUMN -->
+    <section>
+      <!-- KPIs -->
+      <div class="card">
+        <div class="card__head"><h2>Account</h2><span class="muted" id="account-status">—</span></div>
+        <div class="card__body">
+          <div class="kpi-grid">
+            <div class="kpi"><div class="kpi__label">Equity</div>       <div class="kpi__value num" id="kpi-equity">$—</div></div>
+            <div class="kpi"><div class="kpi__label">Cash</div>         <div class="kpi__value num" id="kpi-cash">$—</div></div>
+            <div class="kpi"><div class="kpi__label">Buying Power</div> <div class="kpi__value num" id="kpi-bp">$—</div></div>
+            <div class="kpi"><div class="kpi__label">Open Positions</div><div class="kpi__value num" id="kpi-pos">—</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Positions -->
+      <div class="card">
+        <div class="card__head"><h2>Alpaca Positions</h2><span class="muted" id="positions-count">0 open</span></div>
+        <div class="card__body flush">
+          <table>
+            <thead><tr><th>Symbol</th><th>Qty</th><th>Avg Entry</th><th>Mkt Value</th><th>Unrealized</th></tr></thead>
+            <tbody id="positions-body"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Fills -->
+      <div class="card">
+        <div class="card__head"><h2>Recent Fills</h2><span class="muted" id="fills-count">0</span></div>
+        <div class="card__body flush">
+          <table>
+            <thead><tr><th>Time (UTC)</th><th>Agent</th><th>Symbol</th><th>Side</th><th>Qty</th><th>Price</th><th>Status</th></tr></thead>
+            <tbody id="fills-body"><tr><td colspan="7" class="empty">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Signals -->
+      <div class="card">
+        <div class="card__head"><h2>Recent Signals</h2><span class="muted" id="signals-count">0</span></div>
+        <div class="card__body flush">
+          <table>
+            <thead><tr><th>Time (UTC)</th><th>Agent</th><th>Symbol</th><th>Action</th><th>Qty</th><th>Reason</th></tr></thead>
+            <tbody id="signals-body"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN -->
+    <aside>
+      <div class="card">
+        <div class="card__head"><h2>Agents</h2><span class="muted">{{ agents|length }} registered</span></div>
+        <div class="card__body flush" id="agents-list">
+          {% for a in agents %}
+          <div class="agent-row" data-name="{{ a.name }}">
+            <div>
+              <span class="agent-row__name">{{ a.name }}</span>
+              <span class="agent-row__sym">on {{ a.symbol }} · ${{ '{:,.0f}'.format(a.allocated) }}</span>
+            </div>
+            <div class="agent-row__pos" id="agent-pos-{{ a.name }}">qty —</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__head"><h2>Journal</h2></div>
+        <div class="card__body">
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div><div class="kpi__label">Signals</div><div class="num" id="jr-signals">—</div></div>
+            <div><div class="kpi__label">Fills</div><div class="num" id="jr-fills">—</div></div>
+            <div><div class="kpi__label">Last Signal</div><div class="num" id="jr-last-sig" style="font-size:11px">—</div></div>
+            <div><div class="kpi__label">Last Fill</div><div class="num" id="jr-last-fill" style="font-size:11px">—</div></div>
+          </div>
+          <div class="muted" style="margin-top:12px; font-size:11px; word-break: break-all;" id="jr-path">—</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card__head"><h2>Scheduled Tasks</h2></div>
+        <div class="card__body" style="font-size: 13px;">
+          <div class="muted" style="margin-bottom:6px;">Trading is driven by Windows Task Scheduler:</div>
+          <ul style="padding-left: 18px; margin: 6px 0;">
+            <li><b>PaperOpen</b> — weekdays 8:35 CT (9:35 ET)</li>
+            <li><b>PaperClose</b> — weekdays 2:55 CT (3:55 ET)</li>
+          </ul>
+          <div class="muted" style="margin-top:10px; font-size: 11px;">This dashboard is read-only. It does not place orders.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="footer">TradeHub · MarketAgents · auto-refresh every 10s</div>
+
+  <script>
+    const fmt$  = n => (n == null) ? "$—" :
+        "$" + n.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const fmtQty = n => (n == null) ? "—" : Number(n).toFixed(4);
+    const fmtPct = n => (n == null) ? "—" : (n*100).toFixed(2) + "%";
+    const fmtTs  = s => {
+        if (!s) return "—";
+        // ISO with no TZ -> treat as UTC
+        const d = new Date(s.endsWith("Z") ? s : s + "Z");
+        if (isNaN(d)) return s;
+        const pad = x => String(x).padStart(2,"0");
+        return `${d.getUTCMonth()+1}/${d.getUTCDate()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`;
+    };
+
+    async function jget(url) {
+        const r = await fetch(url, {cache: "no-store"});
+        return r.json();
+    }
+
+    async function refreshAccount() {
+        try {
+            const d = await jget("/api/account");
+            const pill = document.getElementById("pill-status");
+            if (!d.ok) { pill.textContent = "API ERROR"; pill.className = "pill red"; return; }
+            pill.textContent = d.status || "ACTIVE";
+            pill.className = "pill green";
+            document.getElementById("kpi-equity").textContent = fmt$(d.equity);
+            document.getElementById("kpi-cash").textContent   = fmt$(d.cash);
+            document.getElementById("kpi-bp").textContent     = fmt$(d.buying_power);
+            document.getElementById("account-status").textContent = "as of " + fmtTs(d.as_of);
+            document.getElementById("market-state").textContent = d.market_open ? "Market: OPEN" : "Market: CLOSED";
+            document.getElementById("last-update").textContent = new Date().toLocaleTimeString();
+        } catch(e) {
+            const pill = document.getElementById("pill-status");
+            pill.textContent = "OFFLINE"; pill.className = "pill red";
+        }
+    }
+
+    async function refreshAgents() {
+        const d = await jget("/api/agents");
+        if (!d.ok) return;
+        for (const a of d.agents) {
+            const el = document.getElementById("agent-pos-" + a.name);
+            if (!el) continue;
+            const qty = a.position;
+            if (a.error) { el.textContent = "ERR"; el.style.color = "var(--red)"; }
+            else if (qty == null || Math.abs(qty) < 1e-9) { el.textContent = "qty 0"; el.classList.remove("held"); }
+            else { el.textContent = "qty " + fmtQty(qty); el.classList.add("held"); }
+        }
+    }
+
+    async function refreshPositions() {
+        const d = await jget("/api/positions");
+        const body = document.getElementById("positions-body");
+        if (!d.ok) { body.innerHTML = `<tr><td colspan="5" class="empty">Error: ${d.error || "n/a"}</td></tr>`; return; }
+        const rows = d.positions || [];
+        document.getElementById("positions-count").textContent = rows.length + " open";
+        document.getElementById("kpi-pos").textContent = rows.length;
+        if (!rows.length) { body.innerHTML = `<tr><td colspan="5" class="empty">No open positions.</td></tr>`; return; }
+        body.innerHTML = rows.map(r => {
+            const plClass = r.unrealized_pl >= 0 ? "pos" : "neg";
+            return `<tr>
+                <td><b>${r.symbol}</b></td>
+                <td class="num">${fmtQty(r.qty)}</td>
+                <td class="num">${fmt$(r.avg_entry)}</td>
+                <td class="num">${fmt$(r.market_value)}</td>
+                <td class="num ${plClass}">${fmt$(r.unrealized_pl)} (${fmtPct(r.unrealized_plpc)})</td>
+            </tr>`;
+        }).join("");
+    }
+
+    async function refreshFills() {
+        const d = await jget("/api/fills");
+        const body = document.getElementById("fills-body");
+        if (!d.ok) { body.innerHTML = `<tr><td colspan="7" class="empty">Error: ${d.error}</td></tr>`; return; }
+        const rows = d.fills || [];
+        document.getElementById("fills-count").textContent = rows.length;
+        if (!rows.length) { body.innerHTML = `<tr><td colspan="7" class="empty">No fills yet.</td></tr>`; return; }
+        body.innerHTML = rows.map(r => `
+            <tr>
+              <td class="num">${fmtTs(r.ts)}</td>
+              <td>${r.agent}</td>
+              <td><b>${r.symbol}</b></td>
+              <td>${r.side}</td>
+              <td class="num">${fmtQty(r.filled_qty)}</td>
+              <td class="num">${fmt$(r.avg_price)}</td>
+              <td><span class="badge">${r.status}</span></td>
+            </tr>`).join("");
+    }
+
+    async function refreshSignals() {
+        const d = await jget("/api/signals");
+        const body = document.getElementById("signals-body");
+        if (!d.ok) { body.innerHTML = `<tr><td colspan="6" class="empty">Error: ${d.error}</td></tr>`; return; }
+        const rows = d.signals || [];
+        document.getElementById("signals-count").textContent = rows.length;
+        if (!rows.length) { body.innerHTML = `<tr><td colspan="6" class="empty">No signals yet.</td></tr>`; return; }
+        body.innerHTML = rows.map(r => `
+            <tr>
+              <td class="num">${fmtTs(r.ts)}</td>
+              <td>${r.agent}</td>
+              <td><b>${r.symbol || "—"}</b></td>
+              <td>${r.action || "—"}</td>
+              <td class="num">${fmtQty(r.qty)}</td>
+              <td class="muted" style="font-size:12px;">${r.reason || ""}</td>
+            </tr>`).join("");
+    }
+
+    async function refreshJournal() {
+        const d = await jget("/api/journal_summary");
+        if (!d.ok) return;
+        document.getElementById("jr-signals").textContent  = d.signals_total;
+        document.getElementById("jr-fills").textContent    = d.fills_total;
+        document.getElementById("jr-last-sig").textContent  = fmtTs(d.last_signal);
+        document.getElementById("jr-last-fill").textContent = fmtTs(d.last_fill);
+        document.getElementById("jr-path").textContent     = d.db_path;
+    }
+
+    function refreshAll() {
+        refreshAccount();
+        refreshAgents();
+        refreshPositions();
+        refreshFills();
+        refreshSignals();
+        refreshJournal();
+    }
+    refreshAll();
+    setInterval(refreshAll, 10_000);
+  </script>
+</body>
+</html>

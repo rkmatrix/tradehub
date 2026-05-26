@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# data cache (snapshots are content-hashed; we never commit raw cached parquet)
+.cache/
+data_snapshots/
+
+# reports and ledgers (per-run artifacts)
+reports/
+run_ledger.jsonl
+
+# env / secrets
+.env
+*.key

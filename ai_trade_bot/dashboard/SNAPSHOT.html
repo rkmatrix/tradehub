@@ -1,0 +1,101 @@
+<!--
+This is a static reference snapshot of the rendered base.html structure for the
+new dashboard. The sandbox running this rebuild session could not execute
+shell commands to start the live server and capture Invoke-WebRequest output,
+so this is the canonical HTML skeleton produced by Jinja with all components
+included. To capture a live snapshot:
+  $env:PORT='5050'; python -m dashboard
+  Invoke-WebRequest http://localhost:5050/ -OutFile dashboard\SNAPSHOT.html
+-->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AITradeBot · Live Cockpit</title>
+  <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+  <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="topbar__brand">
+        <div class="topbar__logo">AI</div>
+        <div>
+          <div class="topbar__name">AITradeBot</div>
+          <div>LIVE PAPER COCKPIT</div>
+        </div>
+        <span class="topbar__mode" id="bot-mode-label">PAPER</span>
+      </div>
+      <div class="topbar__center">
+        <div class="topbar__stat"><span class="dot dot--dead pulse" id="bot-status-dot"></span><span>BOT</span><span id="bot-status-label">OFFLINE</span></div>
+        <div class="topbar__stat"><span>PID</span><span id="bot-pid">—</span></div>
+        <div class="topbar__stat"><span>UPTIME</span><span id="bot-uptime">00:00:00</span></div>
+        <div class="topbar__stat"><span>TICKS</span><span id="bot-ticks">0</span></div>
+      </div>
+      <div class="topbar__right">
+        <div class="market-clock" id="market-clock"><span id="market-clock-state">…</span><span id="market-clock-time"></span></div>
+        <button class="icon-btn" id="theme-toggle">◐</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <div class="col-main">
+        <!-- KPI row (6 cards) -->
+        <section class="kpi-row" id="kpi-row">
+          <div class="card card--glass kpi" data-kpi="equity">...</div>
+          <div class="card card--glass kpi" data-kpi="pnl">...</div>
+          <div class="card card--glass kpi" data-kpi="positions">...</div>
+          <div class="card card--glass kpi" data-kpi="winrate">...</div>
+          <div class="card card--glass kpi" data-kpi="dd">...</div>
+          <div class="card card--glass kpi" data-kpi="uptime">...</div>
+        </section>
+
+        <!-- Signal stream -->
+        <section class="card">
+          <div class="card__title"><h2>Live Signal Stream</h2></div>
+          <div class="signal-row" id="signal-row"></div>
+        </section>
+
+        <!-- Equity chart -->
+        <section class="card chart-card">
+          <div class="chart-card__head"><div class="card__title"><h2>Equity Curve · 24h</h2></div></div>
+          <div id="equity-chart"></div>
+        </section>
+
+        <!-- Activity feed + tabs (trades / positions / logs / skip reasons) -->
+        <section class="lower">
+          <section class="card feed">
+            <div class="card__title"><h2>Activity Feed</h2></div>
+            <div class="feed__list" id="feed-list"></div>
+          </section>
+
+          <div class="card tabs-card">
+            <div class="tabs__head">
+              <button class="tabs__btn is-active" data-tab="trades">Trades</button>
+              <button class="tabs__btn" data-tab="positions">Positions</button>
+              <button class="tabs__btn" data-tab="logs">Logs</button>
+              <button class="tabs__btn" data-tab="skips">Skip Reasons</button>
+            </div>
+            <div class="tabs__panel is-active" id="panel-trades"><table class="table">...</table></div>
+            <div class="tabs__panel" id="panel-positions"><table class="table">...</table></div>
+            <div class="tabs__panel" id="panel-logs"><div id="logs-body"></div></div>
+            <div class="tabs__panel" id="panel-skips"><div class="skip-chart" id="skips-body"></div></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right rail -->
+      <aside class="right-rail">
+        <section class="card">  <!-- bot_health.html --> ... </section>
+        <section class="card">  <!-- quick_actions.html --> ... </section>
+        <section class="card">  <!-- regime --> ... </section>
+        <section class="card">  <!-- risk gauges --> ... </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

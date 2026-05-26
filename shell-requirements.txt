@@ -1,0 +1,6 @@
+# Minimal deps for the TradeHub shell on Render.
+# The full bot deps live in requirements.txt; the shell only needs Flask
+# and the stdlib. Keeping this tiny means fast cold starts on Render free tier.
+
+Flask==3.0.0
+python-dotenv>=1.0.0

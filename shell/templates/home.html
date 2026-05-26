@@ -1,0 +1,124 @@
+{% extends "_base.html" %}
+{% block title %}TradeHub — Home{% endblock %}
+
+{% block content %}
+  <h1 class="page-title">All Agents</h1>
+  <p class="page-sub">Live summary of all 4 trading projects. Each tile pulls from its own DB / API.
+                     Click an agent to drill in, or open its native dashboard ↗</p>
+
+  <div id="agent-grid"
+       style="display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:18px;">
+    {% for a in AGENTS %}
+    <article class="card" style="--accent: {{ a.accent }};" data-agent-id="{{ a.id }}">
+      <header style="display:flex; align-items:center; gap:14px; margin-bottom:14px;">
+        <div style="width:44px; height:44px; border-radius:10px;
+                    background:rgba(255,255,255,0.06); display:grid; place-items:center;
+                    font-weight:800; font-size:13px; color:{{ a.accent }};
+                    border:1px solid rgba(255,255,255,0.08); font-family:'JetBrains Mono',monospace;">
+          {{ a.logo }}
+        </div>
+        <div style="flex:1;">
+          <div style="font-size:16px; font-weight:700;">{{ a.name }}</div>
+          <div style="font-size:11px; color:var(--text-3); font-family:'JetBrains Mono',monospace;">
+            {{ a.native_url }}
+          </div>
+        </div>
+        <div class="status" data-status-slot>
+          <span class="dot unknown"></span><span>checking…</span>
+        </div>
+      </header>
+
+      <p style="color:var(--text-2); font-size:12.5px; line-height:1.55; margin:0 0 14px;">
+        {{ a.description }}
+      </p>
+
+      <div class="kpi-grid" data-kpi-slot>
+        <!-- KPIs injected by JS -->
+      </div>
+
+      <div class="sec"><span class="sec__hdr">Recent activity</span><span class="sec__rule"></span></div>
+      <div data-activity-slot style="font-size:12px; color:var(--text-3);">loading…</div>
+
+      <div data-notes-slot></div>
+
+      <footer style="display:flex; gap:8px; margin-top:16px;">
+        <a class="btn btn--accent" href="/agent/{{ a.id }}"
+           style="--accent:{{ a.accent }};">Open agent</a>
+        <a class="btn" href="{{ a.native_url }}" target="_blank" rel="noopener">Native dashboard ↗</a>
+      </footer>
+    </article>
+    {% endfor %}
+  </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  function fmtMins(m) {
+    if (m == null) return "";
+    if (m < 1) return "just now";
+    if (m < 60) return Math.round(m) + "m ago";
+    if (m < 60 * 24) return (m / 60).toFixed(1) + "h ago";
+    return (m / 60 / 24).toFixed(1) + "d ago";
+  }
+
+  function renderAgent(card, a) {
+    const slot = (sel) => card.querySelector(sel);
+    // Status
+    const statusEl = slot('[data-status-slot]');
+    const label = {live:'Live', stale:'Idle', offline:'Offline', no_data:'No data', unknown:'?'}[a.health.status] || a.health.status;
+    statusEl.innerHTML =
+      `<span class="dot ${a.health.status}"></span>` +
+      `<span>${label}${a.health.minutes_since != null ? ' · ' + fmtMins(a.health.minutes_since) : ''}</span>`;
+
+    // KPIs
+    const kpis = slot('[data-kpi-slot]');
+    kpis.innerHTML = a.kpis.map(k => {
+      const cls = k.delta_positive === true ? 'pos' : k.delta_positive === false ? 'neg' : 'neu';
+      const delta = k.delta_label ? `<div class="kpi__delta ${cls}">${k.delta_label}</div>` : '';
+      return `<div class="kpi">
+        <div class="kpi__label">${k.label}</div>
+        <div class="kpi__value">${k.value}</div>${delta}
+      </div>`;
+    }).join('');
+
+    // Activity (top 3)
+    const act = slot('[data-activity-slot]');
+    if (!a.recent_activity.length) {
+      act.innerHTML = '<span class="muted">no activity recorded</span>';
+    } else {
+      act.innerHTML = a.recent_activity.slice(0, 3).map(r => {
+        const ts = new Date(r.ts_utc).toISOString().replace('T',' ').slice(5,16);
+        return `<div style="display:flex; gap:10px; padding:5px 0; font-family:'JetBrains Mono',monospace;">
+          <span class="muted" style="min-width:90px;">${ts}</span>
+          <span class="sym" style="min-width:60px;">${escapeHtml(r.symbol)}</span>
+          <span class="action-${r.action}" style="min-width:60px;">${escapeHtml(r.action)}</span>
+          <span class="muted" style="flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(r.detail)}</span>
+        </div>`;
+      }).join('');
+    }
+
+    // Notes
+    const notes = slot('[data-notes-slot]');
+    notes.innerHTML = (a.notes || []).map(n => `<div class="note">${escapeHtml(n)}</div>`).join('');
+  }
+
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  async function refresh() {
+    try {
+      const r = await fetch('/api/agents', {cache: 'no-store'});
+      const d = await r.json();
+      if (!d.ok) return;
+      for (const a of d.agents) {
+        const card = document.querySelector(`[data-agent-id="${a.id}"]`);
+        if (card) renderAgent(card, a);
+      }
+    } catch (e) { /* keep last */ }
+  }
+
+  refresh();
+  setInterval(refresh, 10000);
+</script>
+{% endblock %}

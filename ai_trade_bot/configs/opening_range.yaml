@@ -1,0 +1,192 @@
+# =============================================================================
+# Opening Range Scalping Bot -- Elite 7-Layer Intelligence Configuration
+# =============================================================================
+# IMPORTANT: Start with PAPER trading. Only go LIVE after 4+ weeks of
+# profitable paper trading with 55%+ win rate over 50+ trades.
+# =============================================================================
+
+opening_range:
+  enabled: true
+
+  # ===========================================================================
+  # SYMBOLS
+  # ===========================================================================
+  symbols:
+    - SPY
+    - QQQ
+    - NVDA
+    - TSLA
+    - AMD
+    - AAPL
+    - MSFT
+
+  # Index/ETF symbols used for correlation confirmation (not traded directly)
+  correlation_symbols:
+    - SPY
+    - QQQ
+    - SMH    # Semiconductor ETF
+    - XLY    # Consumer Discretionary ETF
+
+  # ===========================================================================
+  # LAYER 2: RANGE ENGINE
+  # ===========================================================================
+  primary_timeframe: "5m"
+  range_timeframe_minutes: 5
+  execution_timeframe: "1min"
+  avg_volume_lookback: 20
+
+  # ===========================================================================
+  # LAYER 3: BREAKOUT DETECTION
+  # ===========================================================================
+  min_breakout_close_pct: 0.001     # candle must close 0.1% beyond level
+  require_strong_candle: false       # if true, body > 60% of candle range
+  strong_candle_body_ratio: 0.6
+  min_conviction: 0.45               # minimum breakout conviction to consider
+  max_fake_prob: 0.60                # skip if fake probability above this
+
+  # Retest settings
+  retest_proximity_pct: 0.002        # within 0.2% of broken level
+  max_retest_candles: 10             # give up if no retest in 10 bars
+  require_rejection_wick: true
+  min_rejection_wick_ratio: 0.4
+  require_confirmation_candle: true
+
+  # ===========================================================================
+  # LAYER 4: MULTI-AGENT DECISION SYSTEM
+  # ===========================================================================
+  conflict_threshold: 0.6
+  risk_hold_override: true
+  min_confidence: 0.55               # minimum fused confidence to enter
+
+  agents:
+    or_breakout_weight: 0.30
+    or_trend_weight: 0.25
+    or_volume_weight: 0.20
+    or_regime_weight: 0.10
+    or_antitrap_weight: 0.10
+    or_timing_weight: 0.05
+
+  # ===========================================================================
+  # LAYER 5: POSITION SIZING & RISK
+  # ===========================================================================
+  risk_reward_ratio: 2.0             # overall target R:R
+  stop_buffer_pct: 0.0015            # 0.15% beyond the 5m level
+  max_risk_per_trade_pct: 0.01       # risk 1% of equity per trade
+  max_positions: 2                    # max simultaneous positions
+  max_daily_trades: 6                 # max trades per day
+  max_daily_loss_pct: 0.03           # stop trading if down 3% for the day
+
+  # ===========================================================================
+  # LAYER 6: EXIT MANAGEMENT
+  # ===========================================================================
+  # Multi-tier scale-out
+  exit_tier1_pct: 0.40               # 40% of position exits at Tier 1
+  exit_tier1_r: 1.0                  # Tier 1 target: 1.0R
+  exit_tier2_pct: 0.30               # 30% exits at Tier 2
+  exit_tier2_r: 1.5                  # Tier 2 target: 1.5R
+  exit_tier3_pct: 0.30               # 30% trails
+
+  # Trailing stop
+  trailing_atr_multiplier: 2.0
+  trailing_stop_pct: 0.01            # 1% fallback if no ATR
+
+  # Time-decay model
+  time_decay_warn_bars: 15            # reduce EV estimate after 15 bars
+  time_decay_breakeven_bars: 30       # move to breakeven after 30 bars
+  time_decay_exit_bars: 45            # exit if still not profitable
+  max_hold_bars: 60                   # absolute max hold time
+
+  # ===========================================================================
+  # LAYER 1: PRE-MARKET INTELLIGENCE
+  # ===========================================================================
+  use_htf_trend_filter: true
+  htf_timeframe: "15min"
+  htf_lookback_bars: 20
+  htf_trend_method: "swing_points"
+
+  # ===========================================================================
+  # LAYER 7: SELF-LEARNING
+  # ===========================================================================
+  self_learning_enabled: true
+  self_learning_min_trades: 20        # minimum trades before auto-tuning
+  tune_every_n_trades: 20             # auto-tune every N trades
+  data_dir: "data/meta"
+
+  # ===========================================================================
+  # SESSION / TIME FILTERS
+  # ===========================================================================
+  no_entry_after_minutes: 90          # stop looking 90 min after open (11:00 AM)
+  close_positions_by: "15:55"         # force close by 3:55 PM ET
+  max_hold_time_minutes: 60
+
+  # ===========================================================================
+  # RUNNER SETTINGS
+  # ===========================================================================
+  poll_interval_seconds: 15           # how often to poll for new bars
+  premarket_start_hour: 9             # start pre-market analysis at 9 AM ET
+  premarket_start_minute: 0
+
+  # ===========================================================================
+  # TELEGRAM ALERTS
+  # ===========================================================================
+  telegram_enabled: true
+  telegram_on_entry: true
+  telegram_on_exit: true
+  telegram_daily_summary: true
+  telegram_on_error: true
+
+  # ===========================================================================
+  # CIRCUIT BREAKERS
+  # ===========================================================================
+  circuit_breakers:
+    enabled: true
+    max_consecutive_losses: 3
+    cooldown_after_losses_minutes: 60
+    max_daily_loss_pct: 0.03
+    max_daily_trades: 6
+
+  # ===========================================================================
+  # PHASE ROLLOUT (PAPER -> LIVE)
+  # ===========================================================================
+  current_phase: "paper_testing"
+
+  phase_settings:
+    paper_testing:
+      duration_weeks: 4
+      max_position_size_dollars: 999999
+      max_positions: 2
+
+    live_phase1:
+      duration_weeks: 2
+      max_position_size_dollars: 100
+      max_positions: 1
+
+    live_phase2:
+      duration_weeks: 4
+      max_position_size_dollars: 500
+      max_positions: 2
+
+    production:
+      max_position_size_dollars: 5000
+      max_positions: 3
+
+# =============================================================================
+# NOTES FOR OPERATOR
+# =============================================================================
+#
+# BEFORE GOING LIVE:
+# 1. Run in PAPER mode for minimum 4 weeks
+# 2. Achieve 55%+ win rate over 50+ trades
+# 3. Verify Telegram alerts working (entry + exit + daily summary)
+# 4. Check self-learning JSON files are updating (data/meta/or_*.json)
+# 5. Review mistake journal for recurring patterns
+# 6. Start LIVE with phase1 settings ($100 max position)
+# 7. Only increase size after proven profitability
+#
+# DAILY MONITORING:
+# - Check Telegram daily summary each evening
+# - Review data/meta/or_performance.json weekly
+# - If win rate drops below 45%, pause and analyze mistakes
+# - If 3 consecutive losses, bot auto-pauses for 60 minutes
+#
+# =============================================================================

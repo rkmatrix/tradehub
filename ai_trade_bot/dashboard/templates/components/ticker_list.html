@@ -1,0 +1,33 @@
+<section class="card tickers-card">
+  <div class="card__title">
+    <h2>Trading Universe</h2>
+    <span class="tickers-count" id="tickers-count">0</span>
+  </div>
+
+  <form class="tickers-add" id="tickers-add-form" autocomplete="off">
+    <input
+      type="text"
+      id="tickers-add-input"
+      class="tickers-add__input"
+      placeholder="ADD SYMBOL (e.g. NVDA)"
+      maxlength="8"
+      pattern="[A-Za-z.]{1,8}"
+      aria-label="New ticker symbol"
+    >
+    <button type="submit" class="tickers-add__btn" id="tickers-add-btn">+ Add</button>
+  </form>
+  <div class="tickers-msg" id="tickers-msg" aria-live="polite"></div>
+
+  <ul class="tickers-list" id="ticker-list">
+    <li class="tickers-empty">No tickers added. Bot uses its static universe.</li>
+  </ul>
+
+  <div class="tickers-footer">
+    <button class="actions__btn" id="tickers-refresh-btn" title="Refresh list">↻ Refresh</button>
+    <button
+      class="actions__btn warn"
+      id="tickers-apply-btn"
+      title="Restart bot so new tickers join the active universe (~30s downtime)"
+    >Apply (Restart Bot)</button>
+  </div>
+</section>

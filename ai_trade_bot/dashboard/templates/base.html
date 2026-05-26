@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}AITradeBot · Live Cockpit{% endblock %}</title>
+
+  <!-- TradingView Lightweight Charts (pin v4: v5+ renamed addAreaSeries -> addSeries(AreaSeries,…)) -->
+  <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
+  <!-- Socket.IO client -->
+  <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <div class="shell">
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar__brand">
+        <div class="topbar__logo">AI</div>
+        <div>
+          <div class="topbar__name">AITradeBot</div>
+          <div style="font-size:11px; color: var(--text-2); letter-spacing: 0.1em;">LIVE PAPER COCKPIT</div>
+        </div>
+        <span class="topbar__mode" id="bot-mode-label">PAPER</span>
+      </div>
+
+      <div class="topbar__center">
+        <div class="topbar__stat">
+          <span class="dot dot--dead pulse" id="bot-status-dot"></span>
+          <span class="label">BOT</span>
+          <span class="value" id="bot-status-label">OFFLINE</span>
+        </div>
+        <div class="topbar__stat">
+          <span class="label">PID</span>
+          <span class="value" id="bot-pid">—</span>
+        </div>
+        <div class="topbar__stat">
+          <span class="label">UPTIME</span>
+          <span class="value" id="bot-uptime">00:00:00</span>
+        </div>
+        <div class="topbar__stat">
+          <span class="label">TICKS</span>
+          <span class="value" id="bot-ticks">0</span>
+        </div>
+      </div>
+
+      <div class="topbar__right">
+        <div class="market-clock" id="market-clock">
+          <span id="market-clock-state">…</span>
+          <span class="num" id="market-clock-time"></span>
+        </div>
+        <button class="icon-btn" id="theme-toggle" title="Theme">◐</button>
+      </div>
+    </header>
+
+    <!-- Main grid -->
+    <main class="main">
+      <div class="col-main">
+        {% include 'components/metrics_panel.html' %}
+        {% include 'components/signal_stream.html' %}
+
+        <section class="card chart-card">
+          <div class="chart-card__head">
+            <div class="card__title"><h2>Equity Curve · 24h</h2></div>
+            <div style="font-size: 11px; color: var(--text-2); text-transform: uppercase; letter-spacing: 0.06em;">
+              Live · <span class="num" id="equity-last">$—</span>
+            </div>
+          </div>
+          <div id="equity-chart"></div>
+        </section>
+
+        <section class="lower">
+          {% include 'components/activity_feed.html' %}
+
+          <div class="card tabs-card">
+            <div class="tabs__head" role="tablist">
+              <button class="tabs__btn is-active" data-tab="trades">Trades</button>
+              <button class="tabs__btn" data-tab="positions">Positions</button>
+              <button class="tabs__btn" data-tab="logs">Logs</button>
+              <button class="tabs__btn" data-tab="skips">Skip Reasons</button>
+            </div>
+
+            <div class="tabs__panel is-active" id="panel-trades">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Time</th><th>Symbol</th><th>Side</th><th>Qty</th>
+                    <th>Price</th><th>Status</th><th>P&L</th>
+                  </tr>
+                </thead>
+                <tbody id="trades-body">
+                  <tr><td colspan="7" class="empty">No fills today.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="tabs__panel" id="panel-positions">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th>Symbol</th><th>Side</th><th>Qty</th>
+                    <th>Avg Entry</th><th>Last</th><th>Market Value</th><th>Unrealized</th>
+                  </tr>
+                </thead>
+                <tbody id="positions-body">
+                  <tr><td colspan="7" class="empty">No open positions.</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="tabs__panel" id="panel-logs">
+              <div id="logs-body" style="max-height: 480px; overflow-y: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px;"></div>
+            </div>
+
+            <div class="tabs__panel" id="panel-skips">
+              <div class="skip-chart" id="skips-body">
+                <div class="empty">No filters fired today.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="right-rail">
+        {% include 'components/bot_health.html' %}
+        {% include 'components/ticker_list.html' %}
+        {% include 'components/quick_actions.html' %}
+
+        <section class="card">
+          <div class="card__title"><h2>Regime</h2></div>
+          <div class="regime">
+            <div class="regime__name neutral" id="regime-name">—</div>
+            <div class="regime__stat"><span class="lbl">Agg factor</span><span class="val" id="regime-agg">1.00</span></div>
+            <div class="regime__stat"><span class="lbl">Drawdown</span><span class="val" id="regime-dd">0.00%</span></div>
+            <div class="regime__stat"><span class="lbl">Slope</span><span class="val" id="regime-slope">0.000000</span></div>
+            <div class="regime__stat"><span class="lbl">Threshold</span><span class="val" id="regime-threshold">—</span></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card__title"><h2>Risk gauges</h2></div>
+          <div class="gauge">
+            <div class="gauge__head"><span class="lbl">Gross exposure</span><span class="val" id="gauge-exposure-text">0.0%</span></div>
+            <div class="gauge__track"><div class="gauge__fill" id="gauge-exposure" style="width:0"></div></div>
+          </div>
+          <div class="gauge gauge--warn">
+            <div class="gauge__head"><span class="lbl">Drawdown today</span><span class="val" id="gauge-dd-text">0.00%</span></div>
+            <div class="gauge__track"><div class="gauge__fill" id="gauge-dd" style="width:0"></div></div>
+          </div>
+          <div class="gauge">
+            <div class="gauge__head"><span class="lbl">Cash buffer</span><span class="val" id="gauge-cash-text">0%</span></div>
+            <div class="gauge__track"><div class="gauge__fill" id="gauge-cash" style="width:0"></div></div>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/tickers.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

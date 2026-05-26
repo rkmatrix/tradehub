@@ -1,0 +1,38 @@
+# Render Blueprint — TradeHub
+# https://render.com/docs/blueprint-spec
+#
+# This blueprint defines ONE service: the TradeHub shell landing page.
+# The shell renders a 4-tile dashboard linking out to each bot. With only
+# the shell deployed, the agent tiles will show "offline" (correct — the
+# other bots are not on Render yet). See DEPLOY.md for adding bot services.
+#
+# How to deploy:
+#   1. Push this repo to GitHub.
+#   2. In Render: New → Blueprint → connect this repo → Apply.
+#   3. (Optional) Set HOST=0.0.0.0 (already in env below).
+
+services:
+  - type: web
+    name: tradehub-shell
+    runtime: python
+    plan: free
+    rootDir: .
+    buildCommand: pip install --upgrade pip && pip install -r shell-requirements.txt
+    startCommand: python -m shell
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      # Once you deploy the bot dashboards as separate Render services,
+      # paste their public URLs here so the shell can probe and link to them.
+      - key: AI_TRADE_BOT_URL
+        value: "http://127.0.0.1:5051"
+      - key: MARKET_AGENTS_URL
+        value: "http://127.0.0.1:5052"
+      - key: STRATEGY_LAB_URL
+        value: "http://127.0.0.1:5053"
+      - key: OPTIONS_BOT_URL
+        value: "http://127.0.0.1:5054"

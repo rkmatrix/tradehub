@@ -1,0 +1,14 @@
+# Phase 90 — live reward shaping for the Phase 26 realtime loop.
+# Consumed by ai.reward.reward_engine.RewardEngine.
+#
+# Reward is computed per executed trade from trade_info: realized PnL net
+# of commission, normalized by account equity (scale-invariant), then
+# penalized for running drawdown and for gross exposure beyond a soft cap.
+
+scale: 1.0                 # overall multiplier on the final reward
+normalize_by_equity: true  # divide net pnl by equity_before (return-on-equity)
+drawdown_penalty: 0.20     # weight on running drawdown fraction
+exposure_penalty: 0.10     # weight on gross exposure above the soft cap (quadratic)
+exposure_soft_cap: 1.0     # gross exposure (x equity) tolerated before penalty
+loss_aversion: 1.0         # multiplier on negative net pnl ( >1 = more loss-averse )
+clip: 5.0                  # clip final reward to +/- this value (0 disables)

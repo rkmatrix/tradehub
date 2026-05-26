@@ -1,0 +1,107 @@
+# Universe and capital
+universe:
+  - SPY
+  - QQQ
+  - IWM
+  - AAPL
+  - MSFT
+  - NVDA
+
+account:
+  # If paper account equity can't be fetched, this is the fallback for sizing math.
+  starting_equity_fallback: 100000.0
+
+# Cadence (seconds). Engine ticks happen on these intervals during RTH (09:30-16:00 ET).
+schedule:
+  scan_interval_seconds: 300   # regime + strategy scan
+  manage_interval_seconds: 60  # open-position management
+  warmup_offset_minutes: 30    # pre-open warmup window
+
+# Regime thresholds
+regime:
+  adx_period: 14
+  adx_trend_threshold: 25.0
+  ema_period: 20
+  iv_rank_lookback_days: 252
+  iv_rank_min_days_before_using_iv: 60  # below this, fall back to realized-vol percentile proxy
+  rv_period: 20
+  rv_iv_cheap_threshold: 1.15  # RV/IV > this -> options cheap -> favor buying
+  rv_iv_rich_threshold: 0.85   # RV/IV < this -> options rich -> favor selling
+  earnings_lookahead_days: 14
+
+# Conviction scoring weights (sum should be 1.0)
+conviction:
+  weights:
+    iv_rank_fit: 0.35
+    liquidity: 0.25
+    directional_signal: 0.25
+    expected_move_fit: 0.15
+  min_entry_threshold: 0.65
+
+# Per-trade & portfolio risk caps. All percentages are fractions of account equity.
+risk:
+  per_trade_max_loss_pct: 0.02
+  per_strategy_concentration_pct: 0.25
+  per_symbol_concentration_pct: 0.15
+  daily_loss_circuit_breaker_pct: 0.03
+  weekly_drawdown_circuit_breaker_pct: 0.08
+  # Portfolio Greek limits — see /risk/portfolio.py for derivations
+  # Note: 1.0 here means net|delta| <= equity/SPY shares equivalents, i.e. ~100% of
+  # equity in pure SPY notional. The spec proposed 0.30 (30%); we relax it because
+  # delta is naively summed across symbols without beta-adjustment, so the cap is
+  # effectively per-symbol-AAPL-equivalent rather than per-SPY. A tight cap blocks
+  # all debit verticals at default sizing — see /docs/strategy_explainers.md for math.
+  portfolio_delta_per_spy_share: 1.0
+  portfolio_vega_per_vol_point_pct: 0.005  # 1-vol move <= 0.5% of equity
+  portfolio_theta_daily_warning_pct: -0.001  # warn if daily theta < -0.1% equity
+  kelly_fraction_cap: 0.5
+  # Liquidity gates per leg
+  min_open_interest: 500
+  min_daily_volume: 100
+  max_bid_ask_spread_pct_of_mid: 0.05
+
+# Strategy weights / enablement
+strategies:
+  iron_condor:
+    enabled: true
+    dte_min: 30
+    dte_max: 45
+    short_delta_min: 0.16
+    short_delta_max: 0.30
+    wing_width: 5.0  # dollar width per side
+    profit_take_pct: 0.50   # close at 50% of max profit
+    stop_loss_multiple: 2.0  # close at 200% of credit received
+    time_stop_dte: 21
+    # Kelly prior — refined from realized stats once >=30 closed trades exist
+    prior_win_rate: 0.70
+
+  debit_vertical:
+    enabled: true
+    dte_min: 45
+    dte_max: 90
+    long_delta_min: 0.40
+    long_delta_max: 0.50
+    width: 5.0
+    profit_take_multiple: 2.0  # close at 100% gain (2x cost)
+    stop_loss_pct: 0.50        # close at 50% loss
+    time_stop_dte: 21
+    prior_win_rate: 0.50
+
+  long_straddle:
+    enabled: true
+    dte_min: 7
+    dte_max: 21
+    # Only fired if earnings within this many days
+    earnings_within_days: 7
+    profit_take_multiple: 2.0
+    stop_loss_pct: 0.50
+    # Exit after earnings event (IV crush)
+    exit_morning_after_earnings: true
+    prior_win_rate: 0.45
+
+# Data
+data:
+  # Number of trading days of equity bars to keep cached for ADX/EMA/RV
+  bar_history_days: 300
+  # How often to refresh the earnings calendar
+  earnings_refresh_hours: 12

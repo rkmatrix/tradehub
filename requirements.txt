@@ -1,0 +1,62 @@
+# TradeHub — unified dependency set covering all projects.
+#
+# Layout reminder:
+#   ai_trade_bot/   — full AITradeBot_core (Flask+SocketIO dashboard, RL stack)
+#   market_agents/  — paper agents (OvernightGap, RSI2, Wheel) + new dashboard
+#   strategy/       — Strategy Lab (Streamlit cockpit, walk-forward backtester)
+#   options_bot/    — Regime-based options paper trader (Streamlit cockpit)
+#   shell/          — landing page at :5050
+#
+# alpaca-trade-api (used by ai_trade_bot) and alpaca-py (used by market_agents
+# and options_bot) are separate packages and coexist cleanly in the same env.
+# Do not "consolidate" them — each project's code targets a specific SDK.
+
+# --- Core (shared) ---
+python-dotenv>=1.0.0
+pandas>=2.2.0
+numpy>=1.26.2
+requests>=2.31.0
+python-dateutil>=2.8.2
+PyYAML>=6.0
+pytz>=2023.3
+
+# --- Trading SDKs (one per project, both required) ---
+alpaca-trade-api>=3.2.0     # ai_trade_bot
+alpaca-py>=0.42             # market_agents
+
+# --- Market data ---
+yfinance>=0.2.66
+finnhub-python>=2.4.0
+pandas-market-calendars>=4.0.0
+
+# --- Quant/analysis (market_agents) ---
+scipy>=1.11
+matplotlib>=3.8
+
+# --- Web (ai_trade_bot dashboard + new shell + market_agents dashboard) ---
+Flask==3.0.0
+Flask-SQLAlchemy==3.1.1
+Flask-SocketIO==5.3.6
+Flask-CORS==4.0.0
+Flask-Migrate==4.0.5
+SQLAlchemy==2.0.23
+python-socketio==5.10.0
+python-engineio==4.9.0
+eventlet==0.33.3
+websockets>=13.0
+
+# --- Notifications & ops ---
+python-telegram-bot>=20.0   # ai_trade_bot uses lib; market_agents uses plain requests
+psutil>=5.9.0
+
+# --- options_bot ---
+# Cockpit: streamlit + plotly (also used by strategy_lab).
+# Engine: pydantic settings, async SQLite, structured logging, retries, HTTPX.
+streamlit>=1.30
+plotly>=5.18
+pydantic>=2.6
+pydantic-settings>=2.2
+httpx>=0.27
+aiosqlite>=0.20
+structlog>=24.1
+tenacity>=8.2

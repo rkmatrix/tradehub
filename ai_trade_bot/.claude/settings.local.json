@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git -C C:\\\\Projects\\\\trading\\\\AITradeBot_core log --oneline -10)",
+      "Bash(git -C C:\\\\Projects\\\\trading\\\\AITradeBot_core status --short)",
+      "Bash(awk ' *)",
+      "Bash(sed -n '3680,3712p' runner/phase26_realtime_live.py)",
+      "Bash(sed -n '3790,3816p' runner/phase26_realtime_live.py)",
+      "Bash(sed -n '3399,3445p' runner/phase26_realtime_live.py)",
+      "Bash(sed -n '3660,3700p' runner/phase26_realtime_live.py)",
+      "Bash(python -c ' *)",
+      "Bash(powershell.exe -NoProfile -Command 'Get-CimInstance Win32_Process -Filter \"Name='\\\\''python.exe'\\\\''\" | Where-Object { $_.CommandLine -like '\\\\''*phase26_realtime_live*'\\\\'' } | Select-Object ProcessId,CreationDate | Format-List')",
+      "Bash(python *)",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(grep -vE \"/\\\\*|^//|^\\\\s*//\")",
+      "Bash(PORT=5050 python -m dashboard)",
+      "Bash([ -f \"$log\" ])",
+      "Bash(exit 0)",
+      "Bash(exit 1)",
+      "Bash(curl -s http://127.0.0.1:5050/api/bot/status)",
+      "Bash(curl -s http://127.0.0.1:5050/api/metrics/current)",
+      "Bash(curl -s http://127.0.0.1:5050/api/metrics/signals/live)",
+      "Bash(curl -s http://127.0.0.1:5050/api/market/status)",
+      "Bash(curl -s http://127.0.0.1:5050/api/positions)",
+      "Bash(curl -s http://127.0.0.1:5050/)",
+      "Bash(curl -s -X POST http://127.0.0.1:5050/api/tickers/add -H \"Content-Type: application/json\" -d '{\"symbol\":\"NVDA\"}')",
+      "Bash(curl -s http://127.0.0.1:5050/api/tickers)",
+      "Bash(curl -s -X POST http://127.0.0.1:5050/api/bot/restart)"
+    ]
+  }
+}

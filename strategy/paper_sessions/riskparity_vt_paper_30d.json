@@ -1,0 +1,281 @@
+{
+  "cycles": [
+    {
+      "actual_equity": 100000.0,
+      "actual_positions": {
+        "GLD": 0.0,
+        "SPY": 135.0,
+        "TLT": 0.0
+      },
+      "alpaca_account": {
+        "buying_power": 366718.33,
+        "cash": 16436.93,
+        "equity": 117663.83,
+        "portfolio_value": 117663.83
+      },
+      "cumulative_drift_bps": 0.0,
+      "cycle_index": 0,
+      "date": "2026-05-20",
+      "drift_bps": 0.0,
+      "expected_equity": 100000.0,
+      "expected_positions": {
+        "GLD": 24.33929577138678,
+        "SPY": 40.67852284005266,
+        "TLT": 508.8665900522464
+      },
+      "external_value_change_usd": 0.0,
+      "external_value_usd": 569.5479700000001,
+      "mode": "live",
+      "notes": "",
+      "orders_placed": [
+        {
+          "id": "be131c54-d2c8-460b-b559-e2ff105a03a4",
+          "qty": -94,
+          "side": "sell",
+          "status": "OrderStatus.ACCEPTED",
+          "symbol": "SPY"
+        },
+        {
+          "id": "ee990e09-e821-41e0-8ab5-bd186375fbe9",
+          "qty": 509,
+          "side": "buy",
+          "status": "OrderStatus.ACCEPTED",
+          "symbol": "TLT"
+        },
+        {
+          "id": "83b29cc0-9437-48da-8f46-c278ce0a1eee",
+          "qty": 24,
+          "side": "buy",
+          "status": "OrderStatus.ACCEPTED",
+          "symbol": "GLD"
+        }
+      ],
+      "raw_total_equity": 117663.83,
+      "snapshot_hash": "082671fe2905c03c",
+      "timestamp_utc": "2026-05-22T04:50:33.813575+00:00"
+    },
+    {
+      "actual_equity": 100015.36809,
+      "actual_positions": {
+        "GLD": 24.0,
+        "SPY": 41.0,
+        "TLT": 509.0
+      },
+      "alpaca_account": {
+        "buying_power": 224759.38,
+        "cash": 33603.17,
+        "equity": 117681.41,
+        "portfolio_value": 117681.41
+      },
+      "cumulative_drift_bps": -19.219634698797172,
+      "cycle_index": 1,
+      "date": "2026-05-21",
+      "drift_bps": -19.219634698797172,
+      "expected_equity": 100207.56443698797,
+      "expected_positions": {
+        "GLD": 24.33929577138678,
+        "SPY": 40.67852284005266,
+        "TLT": 508.8665900522464
+      },
+      "external_value_change_usd": 2.211909999999989,
+      "external_value_usd": 571.7598800000001,
+      "mode": "live",
+      "notes": "",
+      "orders_placed": [],
+      "raw_total_equity": 117681.41,
+      "snapshot_hash": "31fdeba5ff7357a1",
+      "timestamp_utc": "2026-05-22T21:00:12.122472+00:00"
+    },
+    {
+      "actual_equity": 100006.15911,
+      "actual_positions": {
+        "GLD": 24.0,
+        "SPY": 41.0,
+        "TLT": 509.0
+      },
+      "alpaca_account": {
+        "buying_power": 154731.73,
+        "cash": 33603.17,
+        "equity": 117672.39,
+        "portfolio_value": 117672.39
+      },
+      "cumulative_drift_bps": -20.14053269879801,
+      "cycle_index": 2,
+      "date": "2026-05-21",
+      "drift_bps": -0.920898000000836,
+      "expected_equity": 100207.56443698797,
+      "expected_positions": {
+        "GLD": 24.33929577138678,
+        "SPY": 40.67852284005266,
+        "TLT": 508.8665900522464
+      },
+      "external_value_change_usd": 2.4008899999998903,
+      "external_value_usd": 571.94886,
+      "mode": "live",
+      "notes": "",
+      "orders_placed": [],
+      "raw_total_equity": 117672.39,
+      "snapshot_hash": "31fdeba5ff7357a1",
+      "timestamp_utc": "2026-05-22T22:00:09.446943+00:00"
+    },
+    {
+      "actual_equity": 100113.90821400001,
+      "actual_positions": {
+        "GLD": 24.0,
+        "SPY": 41.0,
+        "TLT": 509.0
+      },
+      "alpaca_account": {
+        "buying_power": 160069.24,
+        "cash": 33603.15,
+        "equity": 117780.85,
+        "portfolio_value": 117780.85
+      },
+      "cumulative_drift_bps": -36.936231121351696,
+      "cycle_index": 3,
+      "date": "2026-05-22",
+      "drift_bps": -16.795698422553688,
+      "expected_equity": 100483.27052521353,
+      "expected_positions": {
+        "GLD": 24.33929577138678,
+        "SPY": 40.67852284005266,
+        "TLT": 508.8665900522464
+      },
+      "external_value_change_usd": 3.111785999999938,
+      "external_value_usd": 572.659756,
+      "mode": "live",
+      "notes": "",
+      "orders_placed": [],
+      "raw_total_equity": 117780.85,
+      "snapshot_hash": "bdf488c0faf80de1",
+      "timestamp_utc": "2026-05-23T21:00:11.066984+00:00"
+    },
+    {
+      "actual_equity": 100113.90821400001,
+      "actual_positions": {
+        "GLD": 24.0,
+        "SPY": 41.0,
+        "TLT": 509.0
+      },
+      "alpaca_account": {
+        "buying_power": 299933.72,
+        "cash": 33603.15,
+        "equity": 117780.85,
+        "portfolio_value": 117780.85
+      },
+      "cumulative_drift_bps": -36.936231121351696,
+      "cycle_index": 4,
+      "date": "2026-05-22",
+      "drift_bps": 0.0,
+      "expected_equity": 100483.27052521353,
+      "expected_positions": {
+        "GLD": 24.33929577138678,
+        "SPY": 40.67852284005266,
+        "TLT": 508.8665900522464
+      },
+      "external_value_change_usd": 3.111785999999938,
+      "external_value_usd": 572.659756,
+      "mode": "live",
+      "notes": "",
+      "orders_placed": [],
+      "raw_total_equity": 117780.85,
+      "snapshot_hash": "bdf488c0faf80de1",
+      "timestamp_utc": "2026-05-23T22:00:10.870459+00:00"
+    },
+    {
+      "actual_equity": 100113.90821400001,
+      "actual_positions": {
+        "GLD": 24.0,
+        "SPY": 41.0,
+        "TLT": 509.0
+      },
+      "alpaca_account": {
+        "buying_power": 230001.48,
+        "cash": 33603.15,
+        "equity": 117780.85,
+        "portfolio_value": 117780.85
+      },
+      "cumulative_drift_bps": -36.936231121351696,
+      "cycle_index": 5,
+      "date": "2026-05-22",
+      "drift_bps": 0.0,
+      "expected_equity": 100483.27052521353,
+      "expected_positions": {
+        "GLD": 24.33929577138678,
+        "SPY": 40.67852284005266,
+        "TLT": 508.8665900522464
+      },
+      "external_value_change_usd": 3.111785999999938,
+      "external_value_usd": 572.659756,
+      "mode": "live",
+      "notes": "",
+      "orders_placed": [],
+      "raw_total_equity": 117780.85,
+      "snapshot_hash": "8e19825430f32f4a",
+      "timestamp_utc": "2026-05-24T22:00:15.794795+00:00"
+    },
+    {
+      "actual_equity": 100113.90821400001,
+      "actual_positions": {
+        "GLD": 24.0,
+        "SPY": 41.0,
+        "TLT": 509.0
+      },
+      "alpaca_account": {
+        "buying_power": 160069.24,
+        "cash": 33603.15,
+        "equity": 117780.85,
+        "portfolio_value": 117780.85
+      },
+      "cumulative_drift_bps": -36.936231121351696,
+      "cycle_index": 6,
+      "date": "2026-05-22",
+      "drift_bps": 0.0,
+      "expected_equity": 100483.27052521353,
+      "expected_positions": {
+        "GLD": 24.33929577138678,
+        "SPY": 40.67852284005266,
+        "TLT": 508.8665900522464
+      },
+      "external_value_change_usd": 3.111785999999938,
+      "external_value_usd": 572.659756,
+      "mode": "live",
+      "notes": "",
+      "orders_placed": [],
+      "raw_total_equity": 117780.85,
+      "snapshot_hash": "09643fa00bed9c1a",
+      "timestamp_utc": "2026-05-25T22:00:11.050406+00:00"
+    }
+  ],
+  "engine_positions_at_session_start": {
+    "GLD": 31.587340548455607,
+    "SPY": 52.79225685187775,
+    "TLT": 660.4029313209594
+  },
+  "expected_equity_at_session_start": 129779.18853999718,
+  "external_positions_at_start": {
+    "MSFT": 269.030145,
+    "TSLA": 300.517825
+  },
+  "external_value_at_start": 569.5479700000001,
+  "family_id": "risk_parity_3a_voltarget",
+  "halt_reason": null,
+  "initial_capital": 100000.0,
+  "initial_snapshot_hash": "082671fe2905c03c",
+  "kind": "candidate_evaluation",
+  "notes": [
+    "Init: account had 2 pre-existing non-universe positions worth $569.55: {'MSFT': 269.030145, 'TSLA': 300.517825}. Session drift metrics are adjusted to exclude their P&L."
+  ],
+  "raw_baseline_equity": 117663.83,
+  "session_id": "riskparity_vt_paper_30d",
+  "snapshot_start_date": "2024-05-21",
+  "started_at": "2026-05-22T04:50:21.502230+00:00",
+  "status": "active",
+  "strategy_name": "risk_parity_3a_voltarget",
+  "target_days": 30,
+  "universe": [
+    "SPY",
+    "TLT",
+    "GLD"
+  ]
+}
